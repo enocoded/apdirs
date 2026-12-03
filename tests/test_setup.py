@@ -9,6 +9,10 @@ from pathlib import Path
 class SetupTests(unittest.TestCase):
     def test_setup_overwrites_workspace_antigravity_template(self):
         repository_root = Path(__file__).resolve().parents[1]
+        source_antigravity = repository_root / "templates" / "ANTIGRAVITY.md"
+        if not source_antigravity.is_file():
+            self.skipTest("ANTIGRAVITY template is intentionally kept out of GitHub")
+
         workspace_templates = Path("Projects/client-work/templates")
         with tempfile.TemporaryDirectory() as home:
             target = Path(home) / workspace_templates
@@ -27,7 +31,6 @@ class SetupTests(unittest.TestCase):
                 text=True,
             )
 
-            source_antigravity = repository_root / "templates" / "ANTIGRAVITY.md"
             self.assertEqual(
                 workspace_antigravity.read_text(encoding="utf-8"),
                 source_antigravity.read_text(encoding="utf-8"),
