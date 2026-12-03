@@ -49,12 +49,19 @@ class ApdirsGui:
         self._run_modal_window(dialog)
 
     def prompt_new_project(self):
-        dialog = self._create_dialog("New Archviz Project", 400, 240)
+        dialog = self._create_dialog("New Archviz Project", 400, 280)
 
         main_box = style.create_content_box(spacing=style.FORM_SPACING)
         dialog.set_child(main_box)
 
         main_box.append(style.create_heading("Create New Archviz Project"))
+
+        template_hint = Gtk.Label(
+            label="Project instructions: ~/Projects/client-work/templates/ANTIGRAVITY.md",
+            wrap=True,
+        )
+        template_hint.set_xalign(0)
+        main_box.append(template_hint)
 
         entry_client = Gtk.Entry()
         entry_client.set_placeholder_text("Client Name (e.g., abc-company)")

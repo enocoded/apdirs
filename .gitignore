@@ -5,4 +5,4 @@ __pycache__/
 *.egg-info/
 build/
 dist/
-assets/templates/*.docx
+templates/ANTIGRAVITY.md

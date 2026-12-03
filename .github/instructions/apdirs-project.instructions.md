@@ -17,6 +17,7 @@ applyTo: "**"
 | Installer and desktop launcher | `platforms/linux-nautilus/install.sh` | System packages must match GTK and Nautilus APIs used by the app; keep the GTK application ID, desktop-entry filename, and installed icon consistent |
 | UI preview | `tests/ui_test.py` | Manual previews for create, select, target, success, and error dialogs |
 | Legacy implementations | `src/backup/` | Reference only; do not treat as the active GUI |
+| Template sources and workspace copy | `templates/`, `setup.py`, `~/Projects/client-work/templates/` | Keep one canonical repository source; setup refreshes the workspace copy |
 | Project overview | `README.md` | User-facing usage, installation, and UI preview commands |
 | Change history | `UPDATES.md` | Add dated entries at the top, in reverse chronological order |
 | Python package metadata | `setup.py`, `requirements.txt` | Keep dependencies and supported Python version accurate |
@@ -31,10 +32,12 @@ applyTo: "**"
 - Preserve the public GUI method names, arguments, and return shapes used by `src/runner.py`. If changing them, update all callers and tests in the same change.
 - Keep GTK 3 and Tkinter backups under `src/backup/`. Do not import them into the active execution path unless explicitly requested.
 - Keep Nautilus integration thin: it should invoke the runner rather than duplicate project or GUI logic.
+- Keep generic template sources in the repository's top-level `templates/`; setup refreshes the workspace copy at `~/Projects/client-work/templates/`. Keep personal data in that external copy, not the tracked source. Do not add a second source directory under `assets/`.
 
 ## Validation and Documentation
 
 - For GTK changes, run `python3 -m py_compile` on changed Python files and use `python3 tests/ui_test.py <dialog>` for relevant interactive previews when a display is available.
 - Check installer package names and README installation steps whenever GUI toolkit requirements change.
 - Update `UPDATES.md` for implemented user-facing or structural changes. Add the newest dated section or bullets at the top; never append newer history below older entries.
-- Keep `README.md` focused on user setup and usage; use this instruction file for agent workflow and coordinated-file guidance.
+- Keep `README.md` focused on user setup and usage. Keep `UPDATES.md` as a concise dated change-log tracker; summarize changes briefly and do not duplicate README instructions or details.
+- Keep agent workflow and project-coordination guidance in this instruction file rather than repeating it in `README.md` or `UPDATES.md`.

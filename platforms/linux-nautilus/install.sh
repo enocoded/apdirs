@@ -57,6 +57,11 @@ else
     echo "-> Installed CLI command at $CLI_TARGET"
 fi
 
+WORKSPACE_TARGET="$HOME/Projects/client-work"
+TEMPLATE_DIR="$WORKSPACE_TARGET/templates"
+mkdir -p "$TEMPLATE_DIR"
+echo "-> Created template directory at $TEMPLATE_DIR"
+
 DESKTOP_DATA_DIR="$HOME/.local/share"
 APP_ID="io.github.enocoded.apdirs"
 ICON_TARGET="$DESKTOP_DATA_DIR/icons/hicolor/256x256/apps/apdirs.png"
@@ -65,7 +70,6 @@ DESKTOP_FILE="$APPLICATIONS_DIR/$APP_ID.desktop"
 mkdir -p "$(dirname "$ICON_TARGET")" "$APPLICATIONS_DIR"
 install -m 644 "$REPO_ROOT/assets/apdirs.png" "$ICON_TARGET"
 
-WORKSPACE_TARGET="$HOME/Projects/client-work"
 DESKTOP_WORKSPACE="${WORKSPACE_TARGET//\\/\\\\}"
 DESKTOP_WORKSPACE="${DESKTOP_WORKSPACE//\"/\\\"}"
 DESKTOP_WORKSPACE="${DESKTOP_WORKSPACE//%/%%}"

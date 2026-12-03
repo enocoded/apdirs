@@ -42,9 +42,11 @@ if [ "$CHOICE" = "1" ]; then
     echo -e "\nCreating project structure at:\n$FULL_PATH\n"
 
     mkdir -p "$FULL_PATH/01-inputs/${CURRENT_DATE}/drawings"
-    mkdir -p "$FULL_PATH/01-inputs/${CURRENT_DATE}/refs"
+    mkdir -p "$FULL_PATH/01-inputs/${CURRENT_DATE}/refs/plans"
+    mkdir -p "$FULL_PATH/01-inputs/${CURRENT_DATE}/refs/photos"
     mkdir -p "$FULL_PATH/01-inputs/${CURRENT_DATE}/insps"
 
+    mkdir -p "$FULL_PATH/02-production/blend"
     mkdir -p "$FULL_PATH/02-production/components"
     mkdir -p "$FULL_PATH/02-production/export"
     mkdir -p "$FULL_PATH/02-production/assets/maps"
@@ -58,6 +60,14 @@ if [ "$CHOICE" = "1" ]; then
     if [ -f "$TEMPLATE_DIR/brief-template.docx" ]; then
         cp "$TEMPLATE_DIR/brief-template.docx" "$FULL_PATH/01-inputs/${CURRENT_DATE}/${CURRENT_DATE}_${PROJECT_SLUG}_brief.docx"
         echo " -> Copied project brief template."
+    fi
+
+    ANTIGRAVITY_TEMPLATE="$TEMPLATE_DIR/ANTIGRAVITY.md"
+    if [ -f "$ANTIGRAVITY_TEMPLATE" ]; then
+        cp "$ANTIGRAVITY_TEMPLATE" "$FULL_PATH/ANTIGRAVITY.md"
+        echo " -> Copied ANTIGRAVITY.md template."
+    else
+        echo " -> No personal ANTIGRAVITY.md template found in $TEMPLATE_DIR."
     fi
 
     echo -e "\nSuccess! Project initialized and ready."
@@ -124,7 +134,8 @@ elif [ "$CHOICE" = "2" ]; then
 
     if [ "$TARGET_CHOICE" = "1" ]; then
         mkdir -p "$FINAL_TARGET/drawings"
-        mkdir -p "$FINAL_TARGET/refs"
+        mkdir -p "$FINAL_TARGET/refs/plans"
+        mkdir -p "$FINAL_TARGET/refs/photos"
         mkdir -p "$FINAL_TARGET/insps"
         
         if [ -f "$TEMPLATE_DIR/brief-template.docx" ]; then

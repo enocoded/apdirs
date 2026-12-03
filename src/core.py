@@ -19,11 +19,11 @@ class ApdirsCore:
         full_path = os.path.join(self.base_dir, project_folder)
 
         # Create structured directories
-        os.makedirs(os.path.join(full_path, f"01-inputs/{current_date}/drawings"), exist_ok=True)
-        os.makedirs(os.path.join(full_path, f"01-inputs/{current_date}/refs"), exist_ok=True)
-        os.makedirs(os.path.join(full_path, f"01-inputs/{current_date}/insps"), exist_ok=True)
+        input_path = os.path.join(full_path, "01-inputs", current_date)
+        for sub in ["drawings", "refs/plans", "refs/photos", "insps"]:
+            os.makedirs(os.path.join(input_path, sub), exist_ok=True)
 
-        for sub in ["components", "export", "assets/maps", "assets/meshes", "assets/hdris", "ro", "post"]:
+        for sub in ["blend", "components", "export", "assets/maps", "assets/meshes", "assets/hdris", "ro", "post"]:
             os.makedirs(os.path.join(full_path, "02-production", sub), exist_ok=True)
 
         os.makedirs(os.path.join(full_path, "03-deliverables"), exist_ok=True)
@@ -33,6 +33,11 @@ class ApdirsCore:
         if os.path.exists(brief_src):
             brief_dst = os.path.join(full_path, f"01-inputs/{current_date}/{current_date}_{project_slug}_brief.docx")
             shutil.copy(brief_src, brief_dst)
+
+        antigravity_src = os.path.join(self.template_dir, "ANTIGRAVITY.md")
+        if os.path.isfile(antigravity_src):
+            antigravity_dst = os.path.join(full_path, "ANTIGRAVITY.md")
+            shutil.copy(antigravity_src, antigravity_dst)
 
         return full_path
 
@@ -72,7 +77,7 @@ class ApdirsCore:
         os.makedirs(final_target, exist_ok=True)
 
         if target_type == "1":
-            for sub in ["drawings", "refs", "insps"]:
+            for sub in ["drawings", "refs/plans", "refs/photos", "insps"]:
                 os.makedirs(os.path.join(final_target, sub), exist_ok=True)
 
             brief_src = os.path.join(self.template_dir, "brief-template.docx")

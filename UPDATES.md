@@ -2,6 +2,10 @@
 
 Entries are listed in reverse chronological order; add new updates at the top.
 
+## Experimental feature — 2026-12-03
+
+- ANTIGRAVITY integration remains experimental.
+
 ## CI foundation — 2026-11-11
 
 - Added Ubuntu GitHub Actions checks for core tests, Python syntax, and Linux shell syntax.

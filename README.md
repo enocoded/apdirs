@@ -31,6 +31,9 @@ APDIRS_BIN_DIR="$HOME/bin" platforms/linux-nautilus/install.sh
 ```
 Make sure the chosen directory is on your `PATH` to run `apdirs` directly. If an `apdirs` file already exists there, the installer preserves it as `apdirs.backup`.
 
+Package setup copies `brief-template.docx` into
+`~/Projects/client-work/templates`.
+
 1. Clone or download the repository:
    ```bash
    cd ~/GitHub/apdirs

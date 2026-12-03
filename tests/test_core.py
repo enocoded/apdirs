@@ -22,6 +22,9 @@ class ApdirsCoreTests(unittest.TestCase):
         template_path = os.path.join(template_dir, "brief-template.docx")
         with open(template_path, "wb") as template:
             template.write(b"test brief")
+        antigravity_path = os.path.join(template_dir, "ANTIGRAVITY.md")
+        with open(antigravity_path, "w", encoding="utf-8") as antigravity:
+            antigravity.write("test instructions")
 
         with patch("src.core.datetime") as mocked_datetime:
             mocked_datetime.now.return_value = datetime(2026, 11, 11)
@@ -32,7 +35,8 @@ class ApdirsCoreTests(unittest.TestCase):
         self.assertEqual(os.path.basename(project_path), project_name)
         for relative_path in (
             f"01-inputs/{today}/drawings",
-            f"01-inputs/{today}/refs",
+            f"01-inputs/{today}/refs/plans",
+            f"01-inputs/{today}/refs/photos",
             f"01-inputs/{today}/insps",
             "02-production/components",
             "02-production/export",
@@ -45,6 +49,7 @@ class ApdirsCoreTests(unittest.TestCase):
         ):
             with self.subTest(path=relative_path):
                 self.assertTrue(os.path.isdir(os.path.join(project_path, relative_path)))
+        self.assertFalse(os.path.exists(os.path.join(project_path, "02-production/refs")))
 
         brief_path = os.path.join(
             project_path,
@@ -54,10 +59,26 @@ class ApdirsCoreTests(unittest.TestCase):
         )
         with open(brief_path, "rb") as brief:
             self.assertEqual(brief.read(), b"test brief")
+        antigravity_destination = os.path.join(
+            project_path,
+            "ANTIGRAVITY.md",
+        )
+        with open(antigravity_destination, "r", encoding="utf-8") as antigravity:
+            self.assertEqual(antigravity.read(), "test instructions")
 
     def test_create_project_rejects_empty_names(self):
         with self.assertRaises(ValueError):
             self.core.create_project(" ", "valid-project")
+
+    def test_create_project_does_not_copy_antigravity_when_workspace_copy_is_missing(self):
+        template_dir = os.path.join(self.base_dir, "templates")
+        os.makedirs(template_dir)
+
+        with patch("src.core.datetime") as mocked_datetime:
+            mocked_datetime.now.return_value = datetime(2026, 11, 11)
+            project_path = self.core.create_project("Example Client", "Modern Interior")
+
+        self.assertFalse(os.path.exists(os.path.join(project_path, "ANTIGRAVITY.md")))
 
     def test_get_ongoing_projects_returns_sorted_valid_project_directories(self):
         valid_projects = (
@@ -94,7 +115,7 @@ class ApdirsCoreTests(unittest.TestCase):
         expected_name = "2026-11-11_client-revision"
 
         self.assertEqual(os.path.basename(folder_path), expected_name)
-        for subfolder in ("drawings", "refs", "insps"):
+        for subfolder in ("drawings", "refs/plans", "refs/photos", "insps"):
             with self.subTest(subfolder=subfolder):
                 self.assertTrue(os.path.isdir(os.path.join(folder_path, subfolder)))
         self.assertTrue(
