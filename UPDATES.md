@@ -2,6 +2,10 @@
 
 Entries are listed in reverse chronological order; add new updates at the top.
 
+## CI compatibility — 2026-12-03
+
+- Run Python 3.8 on Ubuntu 22.04, where the setup action provides that version.
+
 ## Experimental feature — 2026-12-03
 
 - ANTIGRAVITY integration remains experimental.
