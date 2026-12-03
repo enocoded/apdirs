@@ -1,7 +1,6 @@
 import shutil
+import sys
 from pathlib import Path
-
-from setuptools import setup, find_packages
 
 TEMPLATE_SOURCE = Path(__file__).resolve().parent / "templates"
 TEMPLATE_TARGET = Path.home() / "Projects" / "client-work" / "templates"
@@ -19,13 +18,18 @@ workspace_antigravity = TEMPLATE_TARGET / antigravity_template.name
 if antigravity_template.is_file():
     shutil.copy2(antigravity_template, workspace_antigravity)
 
-VERSION = Path(__file__).with_name("VERSION").read_text(encoding="utf-8").strip()
+if len(sys.argv) == 1:
+    print(f"Workspace templates copied to {TEMPLATE_TARGET}")
+else:
+    from setuptools import find_packages, setup
 
-setup(
-    name="apdirs",
-    version=VERSION,
-    packages=find_packages(),
-    install_requires=[],
-    description="Archviz Project Directory Manager for Ubuntu GNOME",
-    python_requires=">=3.8",
-)
+    VERSION = Path(__file__).with_name("VERSION").read_text(encoding="utf-8").strip()
+
+    setup(
+        name="apdirs",
+        version=VERSION,
+        packages=find_packages(),
+        install_requires=[],
+        description="Archviz Project Directory Manager for Ubuntu GNOME",
+        python_requires=">=3.8",
+    )

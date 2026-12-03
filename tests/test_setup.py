@@ -23,7 +23,7 @@ class SetupTests(unittest.TestCase):
             environment = os.environ.copy()
             environment["HOME"] = home
             subprocess.run(
-                [sys.executable, "setup.py", "--name"],
+                [sys.executable, "setup.py"],
                 cwd=repository_root,
                 env=environment,
                 capture_output=True,

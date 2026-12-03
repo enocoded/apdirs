@@ -57,7 +57,7 @@ class ApdirsGui:
         main_box.append(style.create_heading("Create New Archviz Project"))
 
         template_hint = Gtk.Label(
-            label="Project instructions: ~/Projects/client-work/templates/ANTIGRAVITY.md",
+            label=">> Project instructions: ~/Projects/client-work/templates/ANTIGRAVITY.md",
             wrap=True,
         )
         template_hint.set_xalign(0)
