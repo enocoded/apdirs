@@ -133,7 +133,24 @@ class RunnerWorkspaceTests(unittest.TestCase):
 
         self.gui.prompt_select_workspace.assert_not_called()
         self.gui.prompt_select_project.assert_not_called()
-        self.gui.prompt_target_and_label.assert_called_once_with()
+        self.gui.prompt_target_and_label.assert_called_once_with("02-production/ro")
+
+    def test_add_dated_folder_labels_cad_production_target_as_exports(self):
+        os.makedirs(
+            os.path.join(
+                self.projects_dir,
+                "agency-work",
+                self.agency_project,
+                "02-production",
+                "xrefs",
+            )
+        )
+
+        self.runner.run_add_folder("agency-work", self.agency_project)
+
+        self.gui.prompt_target_and_label.assert_called_once_with(
+            "02-production/exports"
+        )
 
 
 if __name__ == "__main__":

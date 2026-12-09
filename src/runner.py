@@ -106,7 +106,8 @@ def run_add_folder(workspace_name=None, project_name=None):
     if not selected_project:
         return
 
-    target_type, label = gui.prompt_target_and_label()
+    production_target = core.get_production_dated_folder_target(selected_project)
+    target_type, label = gui.prompt_target_and_label(production_target)
     if not target_type:
         return
 

@@ -118,17 +118,15 @@ class ApdirsCore:
                 "post",
             )
             type_template_target = os.path.join(production_path, "blend")
+            instruction_filename = "agent-archiz.md"
         else:
             production_subfolders = (
-                "models",
-                "drawings",
-                "details",
                 "xrefs",
                 "libraries",
                 "exports",
-                "ro",
             )
             type_template_target = production_path
+            instruction_filename = "agent-cad.md"
 
         for sub in production_subfolders:
             os.makedirs(os.path.join(production_path, sub), exist_ok=True)
@@ -146,11 +144,6 @@ class ApdirsCore:
             os.path.join(self.template_dir, "docs"),
             os.path.join(input_path, "docs"),
         )
-        self._copy_template_tree(
-            os.path.join(self.template_dir, "agents"),
-            os.path.join(full_path, "agents"),
-        )
-
         # Copy brief template if available
         brief_src = self._brief_template_path()
         if brief_src:
@@ -159,10 +152,10 @@ class ApdirsCore:
             )
             shutil.copy(brief_src, brief_dst)
 
-        antigravity_src = os.path.join(self.template_dir, "ANTIGRAVITY.md")
-        if os.path.isfile(antigravity_src):
-            antigravity_dst = os.path.join(full_path, "ANTIGRAVITY.md")
-            shutil.copy(antigravity_src, antigravity_dst)
+        instructions_src = os.path.join(self.template_dir, instruction_filename)
+        if os.path.isfile(instructions_src):
+            instructions_dst = os.path.join(full_path, instruction_filename)
+            shutil.copy(instructions_src, instructions_dst)
 
         return full_path
 
@@ -177,6 +170,15 @@ class ApdirsCore:
             os.path.join(self.template_dir, "brief-template.docx"),
         )
         return next((path for path in candidates if os.path.isfile(path)), None)
+
+    def get_production_dated_folder_target(self, project_name):
+        project_path = os.path.join(self.base_dir, project_name)
+        production_path = os.path.join(project_path, "02-production")
+        is_cad_project = os.path.isfile(
+            os.path.join(project_path, "agent-cad.md")
+        ) or os.path.isdir(os.path.join(production_path, "xrefs"))
+        target_folder = "exports" if is_cad_project else "ro"
+        return os.path.join("02-production", target_folder)
 
     def get_ongoing_projects(self):
         if not os.path.exists(self.base_dir):
@@ -204,15 +206,17 @@ class ApdirsCore:
         target_directories = {
             "1": "01-inputs",
             "2": "03-deliverables",
-            "3": os.path.join("02-production", "ro"),
         }
         try:
-            target_dir = os.path.join(
-                selected_project_path, target_directories[target_type]
+            target_directory = (
+                self.get_production_dated_folder_target(project_name)
+                if target_type == "3"
+                else target_directories[target_type]
             )
         except KeyError as error:
             raise ValueError(f"Unknown dated-folder target: {target_type}") from error
 
+        target_dir = os.path.join(selected_project_path, target_directory)
         today = datetime.now().strftime("%Y-%m-%d")
         if not label_input.strip():
             folder_name = today

@@ -504,7 +504,7 @@ class ApdirsGui:
 
         return selected_project[0]
 
-    def prompt_target_and_label(self):
+    def prompt_target_and_label(self, production_target="02-production/ro"):
         dialog = self._create_dialog("Add Dated Folder", 400, 340)
 
         main_box = style.create_content_box()
@@ -520,7 +520,7 @@ class ApdirsGui:
         inputs_radio.set_active(True)
         main_box.append(inputs_radio)
 
-        production_radio = Gtk.CheckButton(label="02-production/ro")
+        production_radio = Gtk.CheckButton(label=production_target)
         production_radio.set_group(inputs_radio)
         main_box.append(production_radio)
 

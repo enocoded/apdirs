@@ -9,9 +9,11 @@ from pathlib import Path
 class SetupTests(unittest.TestCase):
     def test_setup_copies_templates_to_shared_work_directory(self):
         repository_root = Path(__file__).resolve().parents[1]
-        source_antigravity = repository_root / "templates" / "ANTIGRAVITY.md"
-        if not source_antigravity.is_file():
-            self.skipTest("ANTIGRAVITY template is intentionally kept out of GitHub")
+        source_instructions = (
+            repository_root / "templates" / "agent-archiz.md"
+        )
+        if not source_instructions.is_file():
+            self.skipTest("Project instructions are intentionally kept out of GitHub")
 
         with tempfile.TemporaryDirectory() as home:
             projects_dir = Path(home) / "Projects"
@@ -24,8 +26,8 @@ class SetupTests(unittest.TestCase):
 
             target = work_directory / "templates"
             target.mkdir(parents=True)
-            shared_antigravity = target / "ANTIGRAVITY.md"
-            shared_antigravity.write_text("personal version", encoding="utf-8")
+            shared_instructions = target / "agent-archiz.md"
+            shared_instructions.write_text("personal version", encoding="utf-8")
 
             environment = os.environ.copy()
             environment["HOME"] = home
@@ -40,8 +42,8 @@ class SetupTests(unittest.TestCase):
 
             self.assertTrue((Path(home) / "Projects/client-work").is_dir())
             self.assertEqual(
-                shared_antigravity.read_text(encoding="utf-8"),
-                source_antigravity.read_text(encoding="utf-8"),
+                shared_instructions.read_text(encoding="utf-8"),
+                source_instructions.read_text(encoding="utf-8"),
             )
 
 

@@ -29,11 +29,14 @@ in [CI_CD_PLAN.md](CI_CD_PLAN.md).
 - **Ongoing Project Management:** Easily inject dated folders (`YYYY-MM-DD` or `YYYY-MM-DD_label`) into existing client workspaces.
 - **Nautilus Integration:** Native GUI popup dialogs right inside your file manager.
 
-CAD projects create `models`, `drawings`, `details`, `xrefs`, `libraries`,
-`exports`, and `ro` inside `02-production`. The selected type's templates are
-copied from `Work/templates/cad` or `Work/templates/blend`; shared `docs`
-templates go under the dated `01-inputs` folder, and `agents` templates go in
-the project root.
+The selected type's templates are copied from `Work/templates/cad` or
+`Work/templates/blend`; shared `docs` templates go under the dated `01-inputs`
+folder. When available, `agent-archiz.md` or `agent-cad.md` is
+copied into the project root according to the selected project type. Project
+creation does not create or copy an `agents` directory.
+CAD projects create `xrefs`, `libraries`, and `exports` under
+`02-production`; their dated production folders are created under
+`02-production/exports`. Archviz keeps its existing `02-production/ro` target.
 
 Agency bookmarks are stored in the user's Apdirs configuration directory
 (`$XDG_CONFIG_HOME/apdirs/agency-bookmarks.json`, or

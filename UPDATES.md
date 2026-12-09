@@ -2,6 +2,24 @@
 
 Entries are listed in reverse chronological order; add new updates at the top.
 
+## Architectural CAD drafting guidance — 2026-12-09
+
+- Reworked the CAD project instructions around 2D architectural drafting, coordinated drawing sets, and practical drawing QA.
+- Added environment discovery, safe checkpoints, reference-scale calibration, and a verify-after-edit workflow for CAD automation.
+
+## CAD production layout — 2026-12-09
+
+- Removed `models`, `drawings`, `details`, and `ro` from the generated CAD production layout.
+- Route CAD dated production folders to `02-production/exports`; preserve Archviz's `ro` target.
+
+## Project agent folders — 2026-12-09
+
+- Stop creating or copying `agents` directories in new projects.
+
+## Project-specific instructions — 2026-12-09
+
+- Split project guidance into Archviz and CAD instruction files and copy the matching file into each project root.
+
 ## Agency company bookmarks — 2026-12-09
 
 - Added per-user agency bookmarks with management controls in the `agency-work` project dialog.

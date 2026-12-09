@@ -134,9 +134,11 @@ class ApdirsCoreTests(unittest.TestCase):
         template_path = os.path.join(template_dir, "brief-template.docx")
         with open(template_path, "wb") as template:
             template.write(b"test brief")
-        antigravity_path = os.path.join(template_dir, "ANTIGRAVITY.md")
-        with open(antigravity_path, "w", encoding="utf-8") as antigravity:
-            antigravity.write("test instructions")
+        instructions_path = os.path.join(
+            template_dir, "agent-archiz.md"
+        )
+        with open(instructions_path, "w", encoding="utf-8") as instructions:
+            instructions.write("archviz instructions")
         blend_template_dir = os.path.join(template_dir, "blend")
         os.makedirs(blend_template_dir)
         with open(
@@ -174,7 +176,6 @@ class ApdirsCoreTests(unittest.TestCase):
             f"01-inputs/{today}/refs/photos",
             f"01-inputs/{today}/insps",
             f"01-inputs/{today}/docs",
-            "agents",
             "02-production/blend",
             "02-production/components",
             "02-production/export",
@@ -187,6 +188,7 @@ class ApdirsCoreTests(unittest.TestCase):
         ):
             with self.subTest(path=relative_path):
                 self.assertTrue(os.path.isdir(os.path.join(project_path, relative_path)))
+        self.assertFalse(os.path.exists(os.path.join(project_path, "agents")))
         self.assertFalse(os.path.exists(os.path.join(project_path, "02-production/refs")))
 
         brief_path = os.path.join(
@@ -208,28 +210,27 @@ class ApdirsCoreTests(unittest.TestCase):
             encoding="utf-8",
         ) as document:
             self.assertEqual(document.read(), "shared project document")
-        with open(
-            os.path.join(project_path, "agents", "planner.md"),
-            "r",
-            encoding="utf-8",
-        ) as agent:
-            self.assertEqual(agent.read(), "project agent")
-        antigravity_destination = os.path.join(
-            project_path,
-            "ANTIGRAVITY.md",
+        instructions_destination = os.path.join(
+            project_path, "agent-archiz.md"
         )
-        with open(antigravity_destination, "r", encoding="utf-8") as antigravity:
-            self.assertEqual(antigravity.read(), "test instructions")
+        with open(instructions_destination, "r", encoding="utf-8") as instructions:
+            self.assertEqual(instructions.read(), "archviz instructions")
 
     def test_create_cad_project_uses_cad_layout_and_template_trees(self):
         template_dir = os.path.join(self.base_dir, "templates")
-        cad_models = os.path.join(template_dir, "cad", "models")
+        cad_templates = os.path.join(template_dir, "cad")
         docs_dir = os.path.join(template_dir, "docs")
         agents_dir = os.path.join(template_dir, "agents")
-        os.makedirs(cad_models)
+        os.makedirs(cad_templates)
         os.makedirs(docs_dir)
         os.makedirs(agents_dir)
-        with open(os.path.join(cad_models, "base.dwg"), "wb") as template:
+        with open(
+            os.path.join(template_dir, "agent-cad.md"),
+            "w",
+            encoding="utf-8",
+        ) as instructions:
+            instructions.write("CAD application instructions")
+        with open(os.path.join(cad_templates, "base.dwg"), "wb") as template:
             template.write(b"cad model template")
         with open(
             os.path.join(docs_dir, "brief-template.docx"),
@@ -254,22 +255,26 @@ class ApdirsCoreTests(unittest.TestCase):
         today = "2026-11-11"
         for relative_path in (
             f"01-inputs/{today}/docs",
-            "02-production/models",
-            "02-production/drawings",
-            "02-production/details",
             "02-production/xrefs",
             "02-production/libraries",
             "02-production/exports",
-            "02-production/ro",
             "03-deliverables",
-            "agents",
         ):
             with self.subTest(path=relative_path):
                 self.assertTrue(os.path.isdir(os.path.join(project_path, relative_path)))
+        self.assertFalse(os.path.exists(os.path.join(project_path, "agents")))
+        for relative_path in (
+            "02-production/models",
+            "02-production/drawings",
+            "02-production/details",
+            "02-production/ro",
+        ):
+            with self.subTest(path=relative_path):
+                self.assertFalse(os.path.exists(os.path.join(project_path, relative_path)))
         self.assertFalse(os.path.exists(os.path.join(project_path, "02-production/blend")))
 
         with open(
-            os.path.join(project_path, "02-production", "models", "base.dwg"),
+            os.path.join(project_path, "02-production", "base.dwg"),
             "rb",
         ) as template:
             self.assertEqual(template.read(), b"cad model template")
@@ -279,11 +284,11 @@ class ApdirsCoreTests(unittest.TestCase):
         ) as template:
             self.assertEqual(template.read(), b"CAD standards")
         with open(
-            os.path.join(project_path, "agents", "cad-review.md"),
+            os.path.join(project_path, "agent-cad.md"),
             "r",
             encoding="utf-8",
-        ) as template:
-            self.assertEqual(template.read(), "CAD review instructions")
+        ) as instructions:
+            self.assertEqual(instructions.read(), "CAD application instructions")
         with open(
             os.path.join(
                 project_path,
@@ -303,7 +308,7 @@ class ApdirsCoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.core.create_project("Example Client", "Unsupported", "revit")
 
-    def test_create_project_does_not_copy_antigravity_when_workspace_copy_is_missing(self):
+    def test_create_project_does_not_copy_instructions_when_template_is_missing(self):
         template_dir = os.path.join(self.base_dir, "templates")
         os.makedirs(template_dir)
 
@@ -311,7 +316,11 @@ class ApdirsCoreTests(unittest.TestCase):
             mocked_datetime.now.return_value = datetime(2026, 11, 11)
             project_path = self.core.create_project("Example Client", "Modern Interior")
 
-        self.assertFalse(os.path.exists(os.path.join(project_path, "ANTIGRAVITY.md")))
+        self.assertFalse(
+            os.path.exists(
+                os.path.join(project_path, "agent-archiz.md")
+            )
+        )
 
     def test_get_ongoing_projects_returns_sorted_valid_project_directories(self):
         valid_projects = (
@@ -386,6 +395,29 @@ class ApdirsCoreTests(unittest.TestCase):
                 project_name,
                 "02-production",
                 "ro",
+                "2026-11-11_client-review",
+            ),
+        )
+
+    def test_add_dated_production_folder_uses_exports_for_cad_projects(self):
+        project_name = "2026-01-15_example-client_cad-model"
+        xrefs_path = os.path.join(
+            self.base_dir, project_name, "02-production", "xrefs"
+        )
+        os.makedirs(xrefs_path)
+        with patch("src.core.datetime") as mocked_datetime:
+            mocked_datetime.now.return_value = datetime(2026, 11, 11)
+            folder_path = self.core.add_dated_folder(
+                project_name, "3", "Client Review"
+            )
+
+        self.assertEqual(
+            folder_path,
+            os.path.join(
+                self.base_dir,
+                project_name,
+                "02-production",
+                "exports",
                 "2026-11-11_client-review",
             ),
         )
