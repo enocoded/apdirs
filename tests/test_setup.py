@@ -7,18 +7,25 @@ from pathlib import Path
 
 
 class SetupTests(unittest.TestCase):
-    def test_setup_overwrites_workspace_antigravity_template(self):
+    def test_setup_copies_templates_to_shared_work_directory(self):
         repository_root = Path(__file__).resolve().parents[1]
         source_antigravity = repository_root / "templates" / "ANTIGRAVITY.md"
         if not source_antigravity.is_file():
             self.skipTest("ANTIGRAVITY template is intentionally kept out of GitHub")
 
-        workspace_templates = Path("Projects/client-work/templates")
         with tempfile.TemporaryDirectory() as home:
-            target = Path(home) / workspace_templates
+            projects_dir = Path(home) / "Projects"
+            work_directory = Path(home) / "Mounted" / "Work"
+            for workspace in ("agency-work", "client-work"):
+                workspace_target = work_directory / workspace
+                workspace_target.mkdir(parents=True)
+                (projects_dir / workspace).parent.mkdir(parents=True, exist_ok=True)
+                (projects_dir / workspace).symlink_to(workspace_target)
+
+            target = work_directory / "templates"
             target.mkdir(parents=True)
-            workspace_antigravity = target / "ANTIGRAVITY.md"
-            workspace_antigravity.write_text("personal version", encoding="utf-8")
+            shared_antigravity = target / "ANTIGRAVITY.md"
+            shared_antigravity.write_text("personal version", encoding="utf-8")
 
             environment = os.environ.copy()
             environment["HOME"] = home
@@ -31,8 +38,9 @@ class SetupTests(unittest.TestCase):
                 text=True,
             )
 
+            self.assertTrue((Path(home) / "Projects/client-work").is_dir())
             self.assertEqual(
-                workspace_antigravity.read_text(encoding="utf-8"),
+                shared_antigravity.read_text(encoding="utf-8"),
                 source_antigravity.read_text(encoding="utf-8"),
             )
 

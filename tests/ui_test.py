@@ -9,13 +9,34 @@ if REPO_ROOT not in sys.path:
 
 from src.gui import ApdirsGui
 
+SAMPLE_AGENCY_BOOKMARKS = [
+    "Atelier Sol",
+    "Northline Studio",
+    "Studio Fieldwork",
+    "Portland Design Co.",
+    "Rivet Architecture",
+    "Blue Oak Studio",
+    "Workshop Nine",
+    "New Axis Studio",
+]
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Preview Apdirs GTK dialogs.")
     parser.add_argument(
         "dialog",
         nargs="?",
-        choices=("all", "create", "select", "target", "success", "error"),
+        choices=(
+            "all",
+            "create",
+            "agency",
+            "bookmarks",
+            "workspace",
+            "select",
+            "target",
+            "success",
+            "error",
+        ),
         default="all",
         help="Dialog to preview (default: all)",
     )
@@ -24,6 +45,28 @@ def main(argv=None):
 
     if args.dialog in ("all", "create"):
         print("Create project result:", gui.prompt_new_project())
+
+    if args.dialog == "agency":
+        print(
+            "Create agency project result:",
+            gui.prompt_new_project(
+                agency_bookmarks=list(SAMPLE_AGENCY_BOOKMARKS)
+            ),
+        )
+
+    if args.dialog == "bookmarks":
+        print(
+            "Agency bookmarks:",
+            gui.prompt_manage_agency_bookmarks(
+                list(SAMPLE_AGENCY_BOOKMARKS)
+            ),
+        )
+
+    if args.dialog in ("all", "workspace"):
+        print(
+            "Selected workspace:",
+            gui.prompt_select_workspace(["agency-work", "client-work"]),
+        )
 
     if args.dialog in ("all", "select"):
         print(

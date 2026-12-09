@@ -8,7 +8,11 @@ SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
 VERSION="$(<"$SCRIPT_DIR/../../VERSION")"
 BASE_DIR="$HOME/Projects/client-work"
-TEMPLATE_DIR="$BASE_DIR/templates"
+WORK_ROOT="$(dirname "$(readlink -f -- "$BASE_DIR")")"
+if [ "$(basename "$WORK_ROOT")" != "Work" ]; then
+    WORK_ROOT="$HOME/Projects/Work"
+fi
+TEMPLATE_DIR="$WORK_ROOT/templates"
 
 normalize_input() {
     python3 -c 'import sys; sys.stdout.write(sys.argv[1].strip().lower().replace(" ", "-"))' "$1"

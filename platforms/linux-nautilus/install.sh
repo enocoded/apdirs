@@ -58,9 +58,9 @@ else
 fi
 
 WORKSPACE_TARGET="$HOME/Projects/client-work"
-TEMPLATE_DIR="$WORKSPACE_TARGET/templates"
-mkdir -p "$TEMPLATE_DIR"
-echo "-> Created template directory at $TEMPLATE_DIR"
+TEMPLATE_DIR="$(python3 -c 'from src.core import ApdirsCore; print(ApdirsCore().template_dir)')"
+mkdir -p "$WORKSPACE_TARGET" "$TEMPLATE_DIR"
+echo "-> Created shared template directory at $TEMPLATE_DIR"
 
 DESKTOP_DATA_DIR="$HOME/.local/share"
 APP_ID="io.github.enocoded.apdirs"

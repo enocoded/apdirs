@@ -11,10 +11,122 @@ class ApdirsCoreTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.base_dir = self.temp_dir.name
-        self.core = ApdirsCore(base_dir=self.base_dir)
+        self.core = ApdirsCore(
+            base_dir=self.base_dir,
+            template_dir=os.path.join(self.base_dir, "templates"),
+            projects_dir=self.base_dir,
+        )
 
     def tearDown(self):
         self.temp_dir.cleanup()
+
+    def test_default_paths_use_projects_and_shared_work_templates(self):
+        core = ApdirsCore(projects_dir=self.base_dir)
+
+        self.assertEqual(core.base_dir, os.path.join(self.base_dir, "client-work"))
+        self.assertEqual(
+            core.template_dir,
+            os.path.join(self.base_dir, "Work", "templates"),
+        )
+
+    def test_work_directory_is_resolved_from_linked_workspace_parent(self):
+        work_directory = os.path.join(self.base_dir, "mounted", "Work")
+        os.makedirs(os.path.join(work_directory, "agency-work"))
+        os.makedirs(os.path.join(work_directory, "client-work"))
+        for workspace in ("agency-work", "client-work"):
+            os.symlink(
+                os.path.join(work_directory, workspace),
+                os.path.join(self.base_dir, workspace),
+            )
+
+        core = ApdirsCore(projects_dir=self.base_dir)
+
+        self.assertEqual(core.get_work_directory(), work_directory)
+        self.assertEqual(
+            core.template_dir,
+            os.path.join(work_directory, "templates"),
+        )
+        self.assertTrue(core.is_work_directory_path(work_directory))
+
+    def test_get_workspaces_returns_existing_supported_directories(self):
+        for workspace in ("agency-work", "client-work", "personal"):
+            os.makedirs(os.path.join(self.base_dir, workspace))
+        with open(os.path.join(self.base_dir, "not-a-workspace"), "w") as file:
+            file.write("not a directory")
+
+        self.assertEqual(
+            self.core.get_workspaces(),
+            ["agency-work", "client-work"],
+        )
+
+    def test_get_workspaces_returns_empty_when_no_supported_workspace_exists(self):
+        self.assertEqual(self.core.get_workspaces(), [])
+
+    def test_get_workspace_for_path_accepts_workspace_roots_and_descendants(self):
+        workspace_path = os.path.join(self.base_dir, "agency-work")
+        nested_path = os.path.join(workspace_path, "project", "assets")
+        os.makedirs(nested_path)
+
+        self.assertEqual(
+            self.core.get_workspace_for_path(workspace_path),
+            "agency-work",
+        )
+        self.assertEqual(
+            self.core.get_workspace_for_path(nested_path),
+            "agency-work",
+        )
+
+    def test_get_workspace_for_path_rejects_paths_outside_supported_workspaces(self):
+        os.makedirs(os.path.join(self.base_dir, "client-work"))
+        os.makedirs(os.path.join(self.base_dir, "client-work-backup"))
+        outside_path = os.path.join(self.temp_dir.name, "outside")
+        os.makedirs(outside_path)
+
+        for path in (
+            self.base_dir,
+            os.path.join(self.base_dir, "client-work-backup"),
+            outside_path,
+        ):
+            with self.subTest(path=path):
+                self.assertIsNone(self.core.get_workspace_for_path(path))
+
+    def test_get_workspace_for_path_supports_symlinked_workspace_directories(self):
+        actual_workspace = os.path.join(self.temp_dir.name, "mounted", "agency")
+        os.makedirs(os.path.join(actual_workspace, "project"))
+        workspace_link = os.path.join(self.base_dir, "agency-work")
+        os.symlink(actual_workspace, workspace_link)
+
+        self.assertEqual(
+            self.core.get_workspace_for_path(os.path.join(actual_workspace, "project")),
+            "agency-work",
+        )
+        self.assertEqual(
+            self.core.get_workspace_for_path(os.path.join(workspace_link, "project")),
+            "agency-work",
+        )
+
+    def test_is_work_directory_path_accepts_work_root_and_descendants(self):
+        work_directory = os.path.join(self.base_dir, "Work")
+        templates_directory = os.path.join(work_directory, "templates")
+        os.makedirs(templates_directory)
+
+        self.assertTrue(self.core.is_work_directory_path(work_directory))
+        self.assertTrue(self.core.is_work_directory_path(templates_directory))
+        self.assertFalse(self.core.is_work_directory_path(self.base_dir))
+
+    def test_get_project_for_path_returns_project_for_nested_project_paths(self):
+        workspace_path = os.path.join(self.base_dir, "agency-work")
+        project_name = "2026-01-15_agency_example"
+        nested_path = os.path.join(
+            workspace_path, project_name, "02-production", "ro"
+        )
+        os.makedirs(nested_path)
+
+        self.assertEqual(self.core.get_project_for_path(nested_path), project_name)
+        self.assertIsNone(self.core.get_project_for_path(workspace_path))
+        self.assertIsNone(
+            self.core.get_project_for_path(os.path.join(workspace_path, "other-folder"))
+        )
 
     def test_create_project_creates_structure_and_copies_template(self):
         template_dir = os.path.join(self.base_dir, "templates")
@@ -25,6 +137,29 @@ class ApdirsCoreTests(unittest.TestCase):
         antigravity_path = os.path.join(template_dir, "ANTIGRAVITY.md")
         with open(antigravity_path, "w", encoding="utf-8") as antigravity:
             antigravity.write("test instructions")
+        blend_template_dir = os.path.join(template_dir, "blend")
+        os.makedirs(blend_template_dir)
+        with open(
+            os.path.join(blend_template_dir, "scene-template.blend"),
+            "wb",
+        ) as blend_template:
+            blend_template.write(b"blend template")
+        docs_template_dir = os.path.join(template_dir, "docs")
+        os.makedirs(docs_template_dir)
+        with open(
+            os.path.join(docs_template_dir, "readme.txt"),
+            "w",
+            encoding="utf-8",
+        ) as document:
+            document.write("shared project document")
+        agents_template_dir = os.path.join(template_dir, "agents")
+        os.makedirs(agents_template_dir)
+        with open(
+            os.path.join(agents_template_dir, "planner.md"),
+            "w",
+            encoding="utf-8",
+        ) as agent:
+            agent.write("project agent")
 
         with patch("src.core.datetime") as mocked_datetime:
             mocked_datetime.now.return_value = datetime(2026, 11, 11)
@@ -38,6 +173,9 @@ class ApdirsCoreTests(unittest.TestCase):
             f"01-inputs/{today}/refs/plans",
             f"01-inputs/{today}/refs/photos",
             f"01-inputs/{today}/insps",
+            f"01-inputs/{today}/docs",
+            "agents",
+            "02-production/blend",
             "02-production/components",
             "02-production/export",
             "02-production/assets/maps",
@@ -59,6 +197,23 @@ class ApdirsCoreTests(unittest.TestCase):
         )
         with open(brief_path, "rb") as brief:
             self.assertEqual(brief.read(), b"test brief")
+        with open(
+            os.path.join(project_path, "02-production", "blend", "scene-template.blend"),
+            "rb",
+        ) as blend_template:
+            self.assertEqual(blend_template.read(), b"blend template")
+        with open(
+            os.path.join(project_path, "01-inputs", today, "docs", "readme.txt"),
+            "r",
+            encoding="utf-8",
+        ) as document:
+            self.assertEqual(document.read(), "shared project document")
+        with open(
+            os.path.join(project_path, "agents", "planner.md"),
+            "r",
+            encoding="utf-8",
+        ) as agent:
+            self.assertEqual(agent.read(), "project agent")
         antigravity_destination = os.path.join(
             project_path,
             "ANTIGRAVITY.md",
@@ -66,9 +221,87 @@ class ApdirsCoreTests(unittest.TestCase):
         with open(antigravity_destination, "r", encoding="utf-8") as antigravity:
             self.assertEqual(antigravity.read(), "test instructions")
 
+    def test_create_cad_project_uses_cad_layout_and_template_trees(self):
+        template_dir = os.path.join(self.base_dir, "templates")
+        cad_models = os.path.join(template_dir, "cad", "models")
+        docs_dir = os.path.join(template_dir, "docs")
+        agents_dir = os.path.join(template_dir, "agents")
+        os.makedirs(cad_models)
+        os.makedirs(docs_dir)
+        os.makedirs(agents_dir)
+        with open(os.path.join(cad_models, "base.dwg"), "wb") as template:
+            template.write(b"cad model template")
+        with open(
+            os.path.join(docs_dir, "brief-template.docx"),
+            "wb",
+        ) as template:
+            template.write(b"CAD brief")
+        with open(os.path.join(docs_dir, "standards.pdf"), "wb") as template:
+            template.write(b"CAD standards")
+        with open(
+            os.path.join(agents_dir, "cad-review.md"),
+            "w",
+            encoding="utf-8",
+        ) as template:
+            template.write("CAD review instructions")
+
+        with patch("src.core.datetime") as mocked_datetime:
+            mocked_datetime.now.return_value = datetime(2026, 11, 11)
+            project_path = self.core.create_project(
+                "Example Client", "CAD Model", "CAD"
+            )
+
+        today = "2026-11-11"
+        for relative_path in (
+            f"01-inputs/{today}/docs",
+            "02-production/models",
+            "02-production/drawings",
+            "02-production/details",
+            "02-production/xrefs",
+            "02-production/libraries",
+            "02-production/exports",
+            "02-production/ro",
+            "03-deliverables",
+            "agents",
+        ):
+            with self.subTest(path=relative_path):
+                self.assertTrue(os.path.isdir(os.path.join(project_path, relative_path)))
+        self.assertFalse(os.path.exists(os.path.join(project_path, "02-production/blend")))
+
+        with open(
+            os.path.join(project_path, "02-production", "models", "base.dwg"),
+            "rb",
+        ) as template:
+            self.assertEqual(template.read(), b"cad model template")
+        with open(
+            os.path.join(project_path, "01-inputs", today, "docs", "standards.pdf"),
+            "rb",
+        ) as template:
+            self.assertEqual(template.read(), b"CAD standards")
+        with open(
+            os.path.join(project_path, "agents", "cad-review.md"),
+            "r",
+            encoding="utf-8",
+        ) as template:
+            self.assertEqual(template.read(), "CAD review instructions")
+        with open(
+            os.path.join(
+                project_path,
+                "01-inputs",
+                today,
+                f"{today}_cad-model_brief.docx",
+            ),
+            "rb",
+        ) as brief:
+            self.assertEqual(brief.read(), b"CAD brief")
+
     def test_create_project_rejects_empty_names(self):
         with self.assertRaises(ValueError):
             self.core.create_project(" ", "valid-project")
+
+    def test_create_project_rejects_unknown_type(self):
+        with self.assertRaises(ValueError):
+            self.core.create_project("Example Client", "Unsupported", "revit")
 
     def test_create_project_does_not_copy_antigravity_when_workspace_copy_is_missing(self):
         template_dir = os.path.join(self.base_dir, "templates")
@@ -137,6 +370,29 @@ class ApdirsCoreTests(unittest.TestCase):
                 "2026-11-11",
             ),
         )
+
+    def test_add_dated_production_folder_uses_ro_directory(self):
+        project_name = "2026-01-15_example-client_modern-interior"
+        with patch("src.core.datetime") as mocked_datetime:
+            mocked_datetime.now.return_value = datetime(2026, 11, 11)
+            folder_path = self.core.add_dated_folder(
+                project_name, "3", "Client Review"
+            )
+
+        self.assertEqual(
+            folder_path,
+            os.path.join(
+                self.base_dir,
+                project_name,
+                "02-production",
+                "ro",
+                "2026-11-11_client-review",
+            ),
+        )
+
+    def test_add_dated_folder_rejects_unknown_target_type(self):
+        with self.assertRaises(ValueError):
+            self.core.add_dated_folder("project", "unknown")
 
 
 if __name__ == "__main__":

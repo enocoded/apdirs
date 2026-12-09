@@ -2,24 +2,21 @@ import shutil
 import sys
 from pathlib import Path
 
+from src.core import ApdirsCore
+
 TEMPLATE_SOURCE = Path(__file__).resolve().parent / "templates"
-TEMPLATE_TARGET = Path.home() / "Projects" / "client-work" / "templates"
+PROJECTS_DIR = Path.home() / "Projects"
+DEFAULT_WORKSPACE = PROJECTS_DIR / "client-work"
+TEMPLATE_TARGET = Path(ApdirsCore().get_work_directory()) / "templates"
 
 if not TEMPLATE_SOURCE.is_dir():
     raise FileNotFoundError(f"Template source directory not found: {TEMPLATE_SOURCE}")
 
-TEMPLATE_TARGET.mkdir(parents=True, exist_ok=True)
-brief_template = TEMPLATE_SOURCE / "brief-template.docx"
-if brief_template.is_file():
-    shutil.copy2(brief_template, TEMPLATE_TARGET / brief_template.name)
-
-antigravity_template = TEMPLATE_SOURCE / "ANTIGRAVITY.md"
-workspace_antigravity = TEMPLATE_TARGET / antigravity_template.name
-if antigravity_template.is_file():
-    shutil.copy2(antigravity_template, workspace_antigravity)
+DEFAULT_WORKSPACE.mkdir(parents=True, exist_ok=True)
+shutil.copytree(TEMPLATE_SOURCE, TEMPLATE_TARGET, dirs_exist_ok=True)
 
 if len(sys.argv) == 1:
-    print(f"Workspace templates copied to {TEMPLATE_TARGET}")
+    print(f"Shared templates copied to {TEMPLATE_TARGET}")
 else:
     from setuptools import find_packages, setup
 
@@ -30,6 +27,7 @@ else:
         version=VERSION,
         packages=find_packages(),
         install_requires=[],
-        description="Archviz Project Directory Manager for Ubuntu GNOME",
+        description="Archviz and CAD Project Directory Manager for Ubuntu GNOME",
+        author="enocoded",
         python_requires=">=3.8",
     )

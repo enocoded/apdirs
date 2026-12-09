@@ -3,16 +3,98 @@ import shutil
 from datetime import datetime
 
 class ApdirsCore:
-    def __init__(self, base_dir=None, template_dir=None):
-        self.base_dir = base_dir or os.path.expanduser("~/Projects/client-work")
-        self.template_dir = template_dir or os.path.join(self.base_dir, "templates")
+    WORKSPACE_NAMES = ("agency-work", "client-work")
 
-    def create_project(self, client_input, project_input):
+    def __init__(self, base_dir=None, template_dir=None, projects_dir=None):
+        self.projects_dir = projects_dir or os.path.expanduser("~/Projects")
+        self.base_dir = base_dir or os.path.join(self.projects_dir, "client-work")
+        self.template_dir = template_dir or os.path.join(
+            self.get_work_directory(), "templates"
+        )
+
+    def get_workspaces(self):
+        return [
+            workspace
+            for workspace in self.WORKSPACE_NAMES
+            if os.path.isdir(os.path.join(self.projects_dir, workspace))
+        ]
+
+    def get_workspace_for_path(self, path):
+        for workspace in self.get_workspaces():
+            workspace_path = os.path.join(self.projects_dir, workspace)
+            if self._is_within_directory(path, workspace_path):
+                return workspace
+
+        return None
+
+    def get_project_for_path(self, path):
+        workspace = self.get_workspace_for_path(path)
+        if workspace is None:
+            return None
+
+        workspace_path = os.path.realpath(
+            os.path.join(self.projects_dir, workspace)
+        )
+        relative_path = os.path.relpath(os.path.realpath(path), workspace_path)
+        if relative_path == os.curdir:
+            return None
+
+        project_name = relative_path.split(os.sep, 1)[0]
+        workspace_core = ApdirsCore(
+            base_dir=os.path.join(self.projects_dir, workspace),
+            template_dir=self.template_dir,
+            projects_dir=self.projects_dir,
+        )
+        if project_name in workspace_core.get_ongoing_projects():
+            return project_name
+
+        return None
+
+    def is_work_directory_path(self, path):
+        work_directory = self.get_work_directory()
+        return os.path.isdir(work_directory) and self._is_within_directory(
+            path, work_directory
+        )
+
+    def get_work_directory(self):
+        projects_work_directory = os.path.join(self.projects_dir, "Work")
+        if os.path.isdir(projects_work_directory):
+            return projects_work_directory
+
+        linked_workspace_parents = {
+            os.path.dirname(
+                os.path.realpath(os.path.join(self.projects_dir, workspace))
+            )
+            for workspace in self.get_workspaces()
+        }
+        if len(linked_workspace_parents) == 1:
+            linked_work_directory = linked_workspace_parents.pop()
+            if (
+                os.path.basename(linked_work_directory) == "Work"
+                and os.path.isdir(linked_work_directory)
+            ):
+                return linked_work_directory
+
+        return projects_work_directory
+
+    @staticmethod
+    def _is_within_directory(path, directory):
+        candidate_path = os.path.realpath(path)
+        directory_path = os.path.realpath(directory)
+        try:
+            return os.path.commonpath((directory_path, candidate_path)) == directory_path
+        except ValueError:
+            return False
+
+    def create_project(self, client_input, project_input, project_type="archviz"):
         client_name = client_input.strip().lower().replace(" ", "-")
         project_slug = project_input.strip().lower().replace(" ", "-")
-        
+        project_type = project_type.strip().lower()
+
         if not client_name or not project_slug:
             raise ValueError("Client name and project slug cannot be empty.")
+        if project_type not in ("archviz", "cad"):
+            raise ValueError(f"Unknown project type: {project_type}")
 
         current_date = datetime.now().strftime("%Y-%m-%d")
         project_folder = f"{current_date}_{client_name}_{project_slug}"
@@ -23,15 +105,58 @@ class ApdirsCore:
         for sub in ["drawings", "refs/plans", "refs/photos", "insps"]:
             os.makedirs(os.path.join(input_path, sub), exist_ok=True)
 
-        for sub in ["blend", "components", "export", "assets/maps", "assets/meshes", "assets/hdris", "ro", "post"]:
-            os.makedirs(os.path.join(full_path, "02-production", sub), exist_ok=True)
+        production_path = os.path.join(full_path, "02-production")
+        if project_type == "archviz":
+            production_subfolders = (
+                "blend",
+                "components",
+                "export",
+                "assets/maps",
+                "assets/meshes",
+                "assets/hdris",
+                "ro",
+                "post",
+            )
+            type_template_target = os.path.join(production_path, "blend")
+        else:
+            production_subfolders = (
+                "models",
+                "drawings",
+                "details",
+                "xrefs",
+                "libraries",
+                "exports",
+                "ro",
+            )
+            type_template_target = production_path
+
+        for sub in production_subfolders:
+            os.makedirs(os.path.join(production_path, sub), exist_ok=True)
 
         os.makedirs(os.path.join(full_path, "03-deliverables"), exist_ok=True)
 
+        self._copy_template_tree(
+            os.path.join(
+                self.template_dir,
+                "blend" if project_type == "archviz" else "cad",
+            ),
+            type_template_target,
+        )
+        self._copy_template_tree(
+            os.path.join(self.template_dir, "docs"),
+            os.path.join(input_path, "docs"),
+        )
+        self._copy_template_tree(
+            os.path.join(self.template_dir, "agents"),
+            os.path.join(full_path, "agents"),
+        )
+
         # Copy brief template if available
-        brief_src = os.path.join(self.template_dir, "brief-template.docx")
-        if os.path.exists(brief_src):
-            brief_dst = os.path.join(full_path, f"01-inputs/{current_date}/{current_date}_{project_slug}_brief.docx")
+        brief_src = self._brief_template_path()
+        if brief_src:
+            brief_dst = os.path.join(
+                input_path, f"{current_date}_{project_slug}_brief.docx"
+            )
             shutil.copy(brief_src, brief_dst)
 
         antigravity_src = os.path.join(self.template_dir, "ANTIGRAVITY.md")
@@ -40,6 +165,18 @@ class ApdirsCore:
             shutil.copy(antigravity_src, antigravity_dst)
 
         return full_path
+
+    @staticmethod
+    def _copy_template_tree(source, destination):
+        if os.path.isdir(source):
+            shutil.copytree(source, destination, dirs_exist_ok=True)
+
+    def _brief_template_path(self):
+        candidates = (
+            os.path.join(self.template_dir, "docs", "brief-template.docx"),
+            os.path.join(self.template_dir, "brief-template.docx"),
+        )
+        return next((path for path in candidates if os.path.isfile(path)), None)
 
     def get_ongoing_projects(self):
         if not os.path.exists(self.base_dir):
@@ -64,8 +201,18 @@ class ApdirsCore:
 
     def add_dated_folder(self, project_name, target_type, label_input=""):
         selected_project_path = os.path.join(self.base_dir, project_name)
-        target_dir = os.path.join(selected_project_path, "01-inputs" if target_type == "1" else "03-deliverables")
-        
+        target_directories = {
+            "1": "01-inputs",
+            "2": "03-deliverables",
+            "3": os.path.join("02-production", "ro"),
+        }
+        try:
+            target_dir = os.path.join(
+                selected_project_path, target_directories[target_type]
+            )
+        except KeyError as error:
+            raise ValueError(f"Unknown dated-folder target: {target_type}") from error
+
         today = datetime.now().strftime("%Y-%m-%d")
         if not label_input.strip():
             folder_name = today
@@ -80,8 +227,8 @@ class ApdirsCore:
             for sub in ["drawings", "refs/plans", "refs/photos", "insps"]:
                 os.makedirs(os.path.join(final_target, sub), exist_ok=True)
 
-            brief_src = os.path.join(self.template_dir, "brief-template.docx")
-            if os.path.exists(brief_src):
+            brief_src = self._brief_template_path()
+            if brief_src:
                 brief_dst = os.path.join(final_target, f"{folder_name}_brief.docx")
                 shutil.copy(brief_src, brief_dst)
 

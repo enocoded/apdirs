@@ -2,6 +2,36 @@
 
 Entries are listed in reverse chronological order; add new updates at the top.
 
+## Agency company bookmarks — 2026-12-09
+
+- Added per-user agency bookmarks with management controls in the `agency-work` project dialog.
+- Added case-insensitive filtering for placeholder names and recent-use ordering.
+
+## CAD project templates — 2026-12-09
+
+- Added project-type selection for Archviz and CAD, preserving the existing Archviz structure.
+- Added CAD production folders and copies from the `cad`, `docs`, and `agents` template directories.
+
+## Dialog keyboard handling — 2026-12-09
+
+- Added Enter-key activation for primary actions and Escape-key cancellation to all Apdirs modal dialogs.
+
+## Nautilus workspace actions — 2026-12-09
+
+- Added the requested project actions within supported workspace directories and descendants.
+- Fixed workspace detection when a supported directory is a symlink.
+- Added the `Work` directory as a workspace-selection context and renamed the actions to **New Project Folder** and **New Dated Folder**.
+- Skip workspace selection when project creation starts within a known workspace.
+- Scope dated-project discovery to the context workspace, or ask for a workspace when opened from `Work`.
+- From a recognized project path, skip project selection and offer dated folders in `01-inputs`, `02-production/ro`, or `03-deliverables`.
+
+## Workspace selection — 2026-12-09
+
+- Added workspace selection for new projects in existing `agency-work` and `client-work` directories under `~/Projects`.
+- Copy the repository template tree into the shared `Work/templates` directory during setup.
+- Updated the terminal command to read shared templates while preserving its existing `client-work` destination.
+- Added automated workspace discovery and shared-template setup checks.
+
 ## CI compatibility — 2026-12-03
 
 - Run Python 3.8 on Ubuntu 22.04, where the setup action provides that version.

@@ -24,6 +24,9 @@ WINDOW_STYLE_CLASS = "app-window"
 BUTTON_STYLE_CLASS = "apdirs-button"
 PROJECT_LIST_STYLE_CLASS = "navigation-sidebar"
 ACCENT_BUTTON_STYLE_CLASS = "accent-action"
+BOOKMARK_TAG_STYLE_CLASS = "agency-bookmark-tag"
+BOOKMARK_MANAGE_STYLE_CLASS = "agency-bookmark-manage"
+CLEAR_COMPANY_STYLE_CLASS = "company-name-clear"
 
 THEME_COLOR_CLASSES = {
     "primary": ACCENT_BUTTON_STYLE_CLASS,
@@ -71,6 +74,22 @@ def _stylesheet():
         f" padding: {BUTTON_PADDING_VERTICAL}px {BUTTON_PADDING_HORIZONTAL}px;"
         f" min-width: {BUTTON_MIN_WIDTH}px;"
         f" min-height: {BUTTON_MIN_HEIGHT}px;"
+        "}"
+        f"button.{BOOKMARK_TAG_STYLE_CLASS} {{"
+        " border-radius: 999px;"
+        " font-size: 0.85em;"
+        " min-height: 20px;"
+        " padding: 0 5px;"
+        "}"
+        f".{BOOKMARK_MANAGE_STYLE_CLASS} {{"
+        " min-height: 24px;"
+        " padding: 2px 8px;"
+        "}"
+        f".{CLEAR_COMPANY_STYLE_CLASS} {{"
+        " border-radius: 6px;"
+        " min-width: 32px;"
+        " min-height: 32px;"
+        " padding: 0;"
         "}"
     )
     palette = _selected_accent_palette()
@@ -171,5 +190,11 @@ def create_project_list():
 
 def create_button_row():
     box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=BUTTON_SPACING)
+    box.set_halign(Gtk.Align.CENTER)
+    return box
+
+
+def create_option_row():
+    box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=FORM_SPACING)
     box.set_halign(Gtk.Align.CENTER)
     return box
